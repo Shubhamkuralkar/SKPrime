@@ -26,6 +26,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     Alarms.ACTION_BIRTHDAY -> com.shubham.speakingclock.clock.BirthdayScheduler.onAlarm(context)
                     Alarms.ACTION_SMS_ALARM -> com.shubham.speakingclock.remote.SmsAlarm.onAlarm(context)
                     Alarms.ACTION_TRACK -> com.shubham.speakingclock.remote.Tracking.onAlarm(context)
+                    Alarms.ACTION_SAFE_PLACES -> com.shubham.speakingclock.location.SafePlaces.onAlarm(context)
                 }
             } finally {
                 pending.finish()
@@ -60,6 +61,10 @@ object Rescheduler {
         com.shubham.speakingclock.remote.VideoAlert.resume(context)
         com.shubham.speakingclock.remote.SmsAlarm.reschedule(context)
         com.shubham.speakingclock.remote.Tracking.resume(context)
+        com.shubham.speakingclock.remote.AntiTheft.resume(context)
+        com.shubham.speakingclock.remote.CallerName.restoreRing(context)
+        com.shubham.speakingclock.remote.Sos.syncShortcut(context)
+        com.shubham.speakingclock.location.SafePlaces.reschedule(context)
         if (!com.shubham.speakingclock.monitor.MonitorService.apply(context) && fromBoot)
             Notifications.post(context, Notifications.ID_STATUS_BASE + 98,
                 Notifications.simple(context, Notifications.CH_STATUS, "Wi-Fi / battery announcements paused",

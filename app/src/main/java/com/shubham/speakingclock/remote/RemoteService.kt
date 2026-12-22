@@ -7,10 +7,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
-import android.media.AudioAttributes
-import android.media.AudioManager
-import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -30,14 +26,13 @@ import com.shubham.speakingclock.system.Notifications
 class RemoteService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var torchId: String? = null
-    private var player: MediaPlayer? = null
-    private var savedAlarmVolume = -1
+    private val sound by lazy { AlarmSound(this) }
     private val stopAll = Runnable { stopEverything() }
 
     private val torchCallback = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
             // Torch switched off elsewhere (quick settings, another app): nothing left to keep alive.
-            if (cameraId == torchId && !enabled) { torchId = null; if (player == null) stopEverything() }
+            if (cameraId == torchId && !enabled) { torchId = null; if (!sound.playing) stopEverything() }
         }
     }
 
@@ -62,42 +57,16 @@ class RemoteService : Service() {
                 torchId = intent.getStringExtra(EXTRA_CAMERA)
                 runCatching { getSystemService(CameraManager::class.java).registerTorchCallback(torchCallback, handler) }
             }
-            ACTION_RING, ACTION_ALARM -> startRinging()
+            ACTION_RING, ACTION_ALARM -> sound.start()
         }
         handler.removeCallbacks(stopAll)
         handler.postDelayed(stopAll, seconds * 1000L)
         return START_NOT_STICKY
     }
 
-    private fun startRinging() {
-        if (player != null) return
-        val am = getSystemService(AudioManager::class.java)
-        savedAlarmVolume = am.getStreamVolume(AudioManager.STREAM_ALARM)
-        runCatching { am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0) }
-        val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        player = try {
-            MediaPlayer().apply {
-                // Alarm usage plays even when the ringer is on silent or vibrate.
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                setDataSource(this@RemoteService, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (e: Exception) { Log.w(TAG, "Ring failed", e); null }
-    }
-
     private fun stopEverything() {
         handler.removeCallbacks(stopAll)
-        player?.runCatching { stop(); release() }
-        player = null
-        if (savedAlarmVolume >= 0) {
-            runCatching { getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, savedAlarmVolume, 0) }
-            savedAlarmVolume = -1
-        }
+        sound.stop()
         val cm = getSystemService(CameraManager::class.java)
         runCatching { cm.unregisterTorchCallback(torchCallback) }
         torchId?.let { id -> runCatching { cm.setTorchMode(id, false) } }
@@ -108,8 +77,7 @@ class RemoteService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(stopAll)
-        player?.runCatching { stop(); release() }
-        player = null
+        sound.stop()
         super.onDestroy()
     }
 

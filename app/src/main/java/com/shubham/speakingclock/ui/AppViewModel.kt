@@ -80,7 +80,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun toast(m: String) { _message.value = m }
     fun consumeMessage() { _message.value = null }
 
-    enum class Section { NONE, CLOCK, USAGE, USAGE_RESET, LOCATION, SMS, MONITOR, BIRTHDAY }
+    enum class Section { NONE, CLOCK, USAGE, USAGE_RESET, LOCATION, SMS, MONITOR, BIRTHDAY, SOS, SAFE_PLACES }
 
     fun update(section: Section, transform: (AppSettings) -> AppSettings) {
         store.update(transform)
@@ -97,6 +97,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Section.SMS -> ReportScheduler.reschedule(ctx)
             Section.MONITOR -> if (!MonitorService.apply(ctx)) toast("Android did not allow the Wi-Fi/battery monitor to start")
             Section.BIRTHDAY -> BirthdayScheduler.reschedule(ctx)
+            Section.SOS -> com.shubham.speakingclock.remote.Sos.syncShortcut(ctx)
+            Section.SAFE_PLACES -> com.shubham.speakingclock.location.SafePlaces.reschedule(ctx)
         }
     }
 

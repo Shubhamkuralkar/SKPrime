@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,8 +59,6 @@ class LostActivity : ComponentActivity() {
     }
 
     override fun onDestroy() { if (active === this) active = null; super.onDestroy() }
-    // Back must not dismiss the lost screen.
-    @Deprecated("Deprecated in Java") override fun onBackPressed() {}
 
     companion object {
         @Volatile private var active: LostActivity? = null
@@ -74,6 +73,7 @@ private fun LostContent(onStop: () -> Unit) {
     var askPin by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    BackHandler { askPin = false }   // Back must not dismiss the lost screen (onBackPressed is no longer called on Android 16)
     if (askPin) {
         PinPad("Owner PIN", "Enter your S-Prime PIN to stop lost mode", error) { pin ->
             if (Graph.pin(ctx).verifyPin(pin).ok) onStop() else error = "Wrong PIN"

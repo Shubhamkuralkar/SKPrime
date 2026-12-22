@@ -205,6 +205,9 @@ fun HomeScreen(vm: AppViewModel, go: (Screen) -> Unit, simple: Boolean = false) 
             status = if (com.shubham.speakingclock.remote.LostMode.isActive(ctx)) "LOST MODE ON" else "Ready",
             statusColor = if (com.shubham.speakingclock.remote.LostMode.isActive(ctx)) bad else ok,
             lines = listOf(
+                "SOS button" to if (s.sosEnabled) "ON" else "OFF",
+                "Safe places" to if (s.safeEnabled) rt.string(RuntimeState.SAFE_STATUS).ifBlank { "ON" } else "OFF",
+                "Anti-theft alarm" to if (com.shubham.speakingclock.remote.AntiTheft.isArmed(ctx)) "ON" else "OFF",
                 "SIM-change alert" to if (s.simAlertEnabled) "ON" else "OFF",
                 "Trusted number" to s.guardAlertNumber.ifBlank { "not set" }))
 

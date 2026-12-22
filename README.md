@@ -252,6 +252,20 @@ blocks the camera (locked/background), the attempt is recorded and a notificatio
 **Fake incoming call** – A realistic incoming-call screen (ringtone + vibrate, Accept/Decline) to leave an awkward
 moment. Trigger now or after a delay from the Safety screen, or by SMS `fake call <key>`. Optional spoken line on answer.
 
+**Caller name** (Speaking Clock page) – Speaks "Mom is calling" while the phone rings (contact name, number read out or
+"Unknown number"; 1–5 times). Stops when the call is answered or declined. The ringtone is turned down meanwhile and put
+back afterwards. Quiet on silent/vibrate/DND unless you choose otherwise. Needs Phone, Call log and Contacts.
+
+**SOS button** (Safety) – A home-screen shortcut that needs no PIN: after a short countdown it texts all trusted numbers,
+calls the first one, then texts the exact location from a foreground service. Turning it off greys out the pinned icon.
+
+**Safe places** (Safety) – Any number of places, each with its own safe distance (1 km by default). An alarm checks the
+location every 5–120 min; leaving (two readings in a row, allowing for GPS inaccuracy) or arriving sends one SMS to the
+trusted numbers, and so does location being switched off. Needs precise location "Allow all the time" and Send SMS.
+
+**Anti-theft alarm** (Safety) – Turned on by hand; unplugging the charger and/or moving the phone opens a PIN screen and rings
+at full volume until the S-Prime PIN is entered. Sensitivity, delays and an optional SMS are configurable.
+
 **Reliability** – `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` and exact-alarm-permission changes
 re-run an idempotent rescheduler. Revoked permissions are detected by background work and reported once by notification
 (and on the dashboard / Permissions page). `allowBackup=false` and data-extraction rules keep data off cloud backups.

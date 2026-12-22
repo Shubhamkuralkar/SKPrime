@@ -20,11 +20,12 @@ object Alarms {
     const val ACTION_BIRTHDAY = "com.shubham.speakingclock.BIRTHDAY"
     const val ACTION_SMS_ALARM = "com.shubham.speakingclock.SMS_ALARM"
     const val ACTION_TRACK = "com.shubham.speakingclock.TRACK"
+    const val ACTION_SAFE_PLACES = "com.shubham.speakingclock.SAFE_PLACES"
     const val EXTRA_TARGET = "target"
 
     private fun requestCode(action: String) = when (action) {
         ACTION_CLOCK -> 1; ACTION_USAGE -> 2; ACTION_DAILY -> 3; ACTION_TASK -> 5
-        ACTION_LOST -> 6; ACTION_FAKE_CALL -> 7; ACTION_BIRTHDAY -> 8; ACTION_SMS_ALARM -> 9; ACTION_TRACK -> 10; else -> 4
+        ACTION_LOST -> 6; ACTION_FAKE_CALL -> 7; ACTION_BIRTHDAY -> 8; ACTION_SMS_ALARM -> 9; ACTION_TRACK -> 10; ACTION_SAFE_PLACES -> 11; else -> 4
     }
 
     private fun pending(context: Context, action: String, target: Long, create: Boolean): PendingIntent? {

@@ -13,6 +13,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,7 +98,6 @@ class FakeCallActivity : ComponentActivity() {
     }
 
     override fun onDestroy() { stopRinging(); super.onDestroy() }
-    @Deprecated("Deprecated in Java") override fun onBackPressed() {}
 
     companion object {
         fun start(context: Context) {
@@ -110,6 +110,7 @@ class FakeCallActivity : ComponentActivity() {
 private fun FakeCallScreen(name: String, number: String, onAccept: () -> Unit, onEnd: () -> Unit) {
     var accepted by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
+    BackHandler {}   // like a real call; onBackPressed is no longer called on Android 16
     LaunchedEffect(accepted) { if (accepted) while (true) { delay(1000); seconds++ } }
 
     Surface(Modifier.fillMaxSize(), color = Color(0xFF0E1B2A)) {

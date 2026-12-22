@@ -50,6 +50,10 @@ object Notifications {
     const val ID_VIDEO_ALERT = 3150
     const val ID_SHARE = 3200
     const val ID_BIRTHDAY = 3300
+    const val ID_THEFT = 3400          // ongoing while armed
+    const val ID_THEFT_ALARM = 3401
+    const val ID_SOS = 3410
+    const val ID_SAFE_PLACE = 3420
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)

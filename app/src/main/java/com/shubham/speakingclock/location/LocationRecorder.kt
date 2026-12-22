@@ -16,6 +16,10 @@ import com.shubham.speakingclock.data.RuntimeState
 import com.shubham.speakingclock.system.Perms
 import com.shubham.speakingclock.util.TimeUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -29,6 +33,8 @@ import kotlin.coroutines.resume
 object LocationRecorder {
     private const val DUPLICATE_WINDOW_MS = 2 * 60_000L
     private const val DUPLICATE_DISTANCE_M = 25f
+    private const val QUICK_FIX_MS = 35_000L
+    private const val GOOD_ACCURACY_M = 100f
 
     sealed interface Result {
         data class Saved(val record: LocationRecord) : Result
@@ -52,10 +58,13 @@ object LocationRecorder {
         return result
     }
 
-    /** A real fix that is NOT added to the history (used for SMS "where" replies). Returns (fix, failure reason). */
-    suspend fun fixOnly(context: Context): Pair<Location?, String?> {
-        precheck(context, fromBackground = true)?.let { return null to it }
-        val loc = obtainFix(context)
+    /**
+     * A real fix that is NOT added to the history (SMS replies, SOS, safe places), within about 35 s.
+     * Returns (fix, failure reason).
+     */
+    suspend fun fixOnly(context: Context, fromBackground: Boolean = true): Pair<Location?, String?> {
+        precheck(context, fromBackground)?.let { return null to it }
+        val loc = quickFix(context)
         return loc to if (loc == null) "No location fix (weak GPS signal / no network)" else null
     }
 
@@ -114,11 +123,33 @@ object LocationRecorder {
             val loc = try { withTimeoutOrNull(timeout) { current(lm, p) } } catch (_: SecurityException) { null }
             if (loc != null) return loc
         }
-        // A genuine fix obtained by the system within the last 5 minutes is still a real reading.
-        return provs.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
-            .filter { ageMs(it) in 0..5 * 60_000L }
-            .minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
+        return recentFix(lm, provs)
     }
+
+    /** Asks all providers at once: the first good fix wins, otherwise the most accurate one that came in time. */
+    private suspend fun quickFix(context: Context): Location? {
+        val lm = context.getSystemService(LocationManager::class.java)
+        val provs = providers(lm, Perms.fineLocation(context))
+        var best: Location? = null
+        withTimeoutOrNull(QUICK_FIX_MS) {
+            channelFlow {
+                provs.forEach { p ->
+                    launch { (try { current(lm, p) } catch (_: SecurityException) { null })?.let { send(it) } }
+                }
+            }.onEach { if (accuracy(it) < (best?.let(::accuracy) ?: Float.POSITIVE_INFINITY)) best = it }
+                .firstOrNull { accuracy(it) <= GOOD_ACCURACY_M }
+        }
+        return best ?: recentFix(lm, provs)
+    }
+
+    private fun accuracy(l: Location) = if (l.hasAccuracy()) l.accuracy else Float.MAX_VALUE
+
+    /** A genuine fix obtained by the system within the last 5 minutes is still a real reading. */
+    @SuppressLint("MissingPermission")
+    private fun recentFix(lm: LocationManager, provs: List<String>): Location? =
+        provs.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .filter { ageMs(it) in 0..5 * 60_000L }
+            .minByOrNull(::accuracy)
 
     private fun ageMs(l: Location) = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
 

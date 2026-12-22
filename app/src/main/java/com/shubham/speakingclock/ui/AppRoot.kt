@@ -133,6 +133,9 @@ fun AppRoot(vm: AppViewModel, startScreen: String?) {
         if (AppLock.unlocked && com.shubham.speakingclock.remote.LostMode.isActive(ctx)) {
             com.shubham.speakingclock.remote.LostMode.stop(ctx)
         }
+        // The same PIN also silences an anti-theft alarm that has gone off.
+        if (AppLock.unlocked && com.shubham.speakingclock.remote.AntiTheft.reason(ctx).isNotEmpty())
+            com.shubham.speakingclock.remote.AntiTheft.stop(ctx)
     }
 
     // In-app inactivity lock.

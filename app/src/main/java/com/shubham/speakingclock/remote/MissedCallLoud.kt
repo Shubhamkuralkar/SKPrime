@@ -74,32 +74,46 @@ object MissedCallLoud {
     }
 
     /** Silent, vibrate, Do Not Disturb or ring volume at zero. A phone that already rings is left alone. */
-    private fun isQuiet(c: Context): Boolean {
+    fun isQuiet(c: Context): Boolean {
         val am = c.getSystemService(AudioManager::class.java)
         return am.ringerMode != AudioManager.RINGER_MODE_NORMAL || am.getStreamVolume(AudioManager.STREAM_RING) == 0 ||
             c.getSystemService(NotificationManager::class.java).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
     }
 }
 
-/** Follows ringing → idle without an answer in between. Android sends each state twice, once with the number. */
+/**
+ * Follows ringing → idle without an answer in between, and announces who is calling. Android sends each
+ * state twice, once with the number.
+ */
 class CallStateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
-        if (!Graph.settings(context).value.missedLoudEnabled || !MissedCallLoud.hasPermissions(context)) return
+        val s = Graph.settings(context).value
+        val missedLoud = s.missedLoudEnabled && MissedCallLoud.hasPermissions(context)
+        if (!missedLoud && !s.callerEnabled) return
         val rt = Graph.runtime(context)
         val ringAt = rt.long(RuntimeState.CALL_RING_AT)
         when (intent.getStringExtra(TelephonyManager.EXTRA_STATE)) {
-            TelephonyManager.EXTRA_STATE_RINGING -> if (ringAt == 0L) rt.edit { putLong(RuntimeState.CALL_RING_AT, System.currentTimeMillis()) }
+            TelephonyManager.EXTRA_STATE_RINGING -> {
+                val at = if (ringAt != 0L) ringAt else System.currentTimeMillis().also { now -> rt.edit { putLong(RuntimeState.CALL_RING_AT, now) } }
+                @Suppress("DEPRECATION")
+                if (s.callerEnabled && intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)) {
+                    val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER).orEmpty()
+                    inBackground("Caller name") { CallerName.announce(context.applicationContext, number, at) }
+                }
+            }
             TelephonyManager.EXTRA_STATE_OFFHOOK -> if (ringAt != 0L) rt.edit { putLong(RuntimeState.CALL_RING_AT, 0) }   // answered
             TelephonyManager.EXTRA_STATE_IDLE -> if (ringAt != 0L) {
                 rt.edit { putLong(RuntimeState.CALL_RING_AT, 0) }
-                val pending = goAsync()
-                CoroutineScope(Dispatchers.IO).launch {
-                    try { MissedCallLoud.onUnansweredCall(context.applicationContext, ringAt) }
-                    catch (e: Exception) { Log.w("S-Prime", "Missed-call check failed", e) }
-                    finally { pending.finish() }
-                }
+                if (missedLoud) inBackground("Missed-call check") { MissedCallLoud.onUnansweredCall(context.applicationContext, ringAt) }
             }
+        }
+    }
+
+    private fun inBackground(what: String, block: suspend () -> Unit) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try { block() } catch (e: Exception) { Log.w("S-Prime", "$what failed", e) } finally { pending.finish() }
         }
     }
 }

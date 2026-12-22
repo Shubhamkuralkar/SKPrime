@@ -71,6 +71,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Anti-theft alarm: the motion sensor only reports while the processor is awake (held only while the alarm is on) -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
@@ -175,6 +177,24 @@
             android:theme="@style/Theme.SpeakingClock" />
 
         <activity
+            android:name=".ui.AntiTheftActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.SpeakingClock" />
+
+        <!-- Opened by the SOS home-screen shortcut -->
+        <activity
+            android:name=".ui.SosActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.SpeakingClock" />
+
+        <activity
             android:name=".ui.FakeCallActivity"
             android:exported="false"
             android:excludeFromRecents="true"
@@ -231,6 +251,24 @@
         </service>
 
         <service
+            android:name=".remote.AntiTheftService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Anti-theft alarm the user turns on by hand: watches the charger and motion sensor and rings until the app PIN is entered." />
+        </service>
+
+        <service
+            android:name=".remote.SosService"
+            android:exported="false"
+            android:foregroundServiceType="location|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Sends the SOS messages the user just asked for when location access is not granted; ends within a minute." />
+        </service>
+
+        <service
             android:name=".remote.RecordService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
@@ -259,7 +297,7 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- Missed-call loud mode. PHONE_STATE is a protected broadcast: only the system can send it. -->
+        <!-- Missed-call loud mode and spoken caller name. PHONE_STATE is a protected broadcast: only the system can send it. -->
         <receiver android:name=".remote.CallStateReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PHONE_STATE" />

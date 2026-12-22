@@ -107,6 +107,10 @@ fun SafetyScreen(vm: AppViewModel, go: (Screen) -> Unit) {
             if (!Perms.sms(ctx)) WarningCard("Send SMS permission is needed to text these alerts.", "Fix") { go(Screen.PERMISSIONS) }
         }
 
+        SosSection(vm, go)
+        SafePlacesSection(vm, go)
+        AntiTheftSection(vm)
+
         Section("SIM-change alert") {
             SwitchRow("Alert if the SIM is changed", s.simAlertEnabled && simReadable,
                 if (simReadable) "Current SIM: ${vm.simDescription()}" else "Needs phone permission",

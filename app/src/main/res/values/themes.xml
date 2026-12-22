@@ -11,4 +11,5 @@
 
     <color name="bg">#FFF7F9FC</color>
     <color name="splash_bg">#FF1A2438</color>
+    <color name="sos_red">#FFC62828</color>
 </resources>

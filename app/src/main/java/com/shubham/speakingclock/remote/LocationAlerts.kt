@@ -16,8 +16,8 @@ import java.util.Locale
 
 /** Location text for alert SMS: a fresh fix, else the last recorded one (dated), never a guess. */
 object LocationSms {
-    suspend fun text(c: Context): String {
-        val (loc, failure) = withTimeoutOrNull(40_000) { LocationRecorder.fixOnly(c) } ?: (null to "no fix within 40 s")
+    suspend fun text(c: Context, fromBackground: Boolean = true): String {
+        val (loc, failure) = withTimeoutOrNull(40_000) { LocationRecorder.fixOnly(c, fromBackground) } ?: (null to "no fix within 40 s")
         if (loc != null) {
             val acc = if (loc.hasAccuracy()) String.format(Locale.US, " ±%.0f m", loc.accuracy) else ""
             return LocationRecord.link(loc.latitude, loc.longitude) + acc

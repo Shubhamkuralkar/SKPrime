@@ -160,6 +160,36 @@ data class AppSettings(
     val fakeCallerNumber: String = "+91 98765 43210",
     val fakeCallDelaySec: Int = 5,
     val fakeCallLine: String = "",
+
+    // Speak the caller's name while the phone rings
+    val callerEnabled: Boolean = false,
+    val callerMessage: String = "{caller} is calling",
+    val callerRepeat: Int = 2,
+    val callerUnknown: String = CALLER_UNKNOWN_SAY,   // numbers that are not in the contacts
+    val callerWhenSilent: Boolean = false,
+    val callerLowerRing: Boolean = true,
+
+    // Anti-theft alarm (armed by hand; rings until the S-Prime PIN is entered)
+    val theftCharger: Boolean = true,
+    val theftMotion: Boolean = true,
+    val theftSensitivity: Int = 2,             // 1 low, 2 medium, 3 high
+    val theftArmSec: Int = 10,                 // time to put the phone down after turning it on
+    val theftGraceSec: Int = 5,                // time to enter the PIN before it rings
+    val theftSms: Boolean = false,
+
+    // SOS shortcut
+    val sosEnabled: Boolean = false,
+    val sosMessage: String = "SOS! {name} needs help.",
+    val sosCall: Boolean = true,
+    val sosCountdownSec: Int = 5,
+
+    // Safe places
+    val safeEnabled: Boolean = false,
+    val safePlacesJson: String = "[]",
+    val safeCheckMin: Int = 15,
+    val safeOnLeave: Boolean = true,
+    val safeOnArrive: Boolean = true,
+    val safeTellIfOff: Boolean = true,         // one SMS when location is off / not permitted, so silence is never mistaken for "safe"
 ) {
     /** All trusted numbers (primary first), trimmed, de-duplicated by last 10 digits. No limit; alerts broadcast to all. */
     fun trustedNumbers(): List<String> = parseNumbers(guardAlertNumber + "," + guardExtraNumbers)
@@ -245,12 +275,22 @@ data class AppSettings(
         put("lowBatLocation", lowBatLocation); put("lowBatLocationLevel", lowBatLocationLevel)
         put("fakeCallerName", fakeCallerName); put("fakeCallerNumber", fakeCallerNumber)
         put("fakeCallDelaySec", fakeCallDelaySec); put("fakeCallLine", fakeCallLine)
+        put("callerEnabled", callerEnabled); put("callerMessage", callerMessage); put("callerRepeat", callerRepeat)
+        put("callerUnknown", callerUnknown); put("callerWhenSilent", callerWhenSilent); put("callerLowerRing", callerLowerRing)
+        put("theftCharger", theftCharger); put("theftMotion", theftMotion); put("theftSensitivity", theftSensitivity)
+        put("theftArmSec", theftArmSec); put("theftGraceSec", theftGraceSec); put("theftSms", theftSms)
+        put("sosEnabled", sosEnabled); put("sosMessage", sosMessage); put("sosCall", sosCall); put("sosCountdownSec", sosCountdownSec)
+        put("safeEnabled", safeEnabled); put("safePlacesJson", safePlacesJson); put("safeCheckMin", safeCheckMin)
+        put("safeOnLeave", safeOnLeave); put("safeOnArrive", safeOnArrive); put("safeTellIfOff", safeTellIfOff)
     }
 
     companion object {
         const val GENDER_ANY = "any"
         const val GENDER_MALE = "male"
         const val GENDER_FEMALE = "female"
+        const val CALLER_UNKNOWN_SKIP = "skip"       // stay quiet
+        const val CALLER_UNKNOWN_SAY = "say"         // "Unknown number"
+        const val CALLER_UNKNOWN_DIGITS = "digits"   // read the number out
         val CAPTURE_THRESHOLDS = listOf(3, 5, 10)
 
         /** Last 10 digits: numbers with and without the country code compare equal. */
@@ -376,6 +416,28 @@ data class AppSettings(
                 fakeCallerNumber = j.optString("fakeCallerNumber", d.fakeCallerNumber),
                 fakeCallDelaySec = j.optInt("fakeCallDelaySec", d.fakeCallDelaySec).coerceIn(0, 3600),
                 fakeCallLine = j.optString("fakeCallLine", d.fakeCallLine),
+                callerEnabled = j.optBoolean("callerEnabled", d.callerEnabled),
+                callerMessage = j.optString("callerMessage", d.callerMessage),
+                callerRepeat = j.optInt("callerRepeat", d.callerRepeat).coerceIn(1, 5),
+                callerUnknown = j.optString("callerUnknown", d.callerUnknown),
+                callerWhenSilent = j.optBoolean("callerWhenSilent", d.callerWhenSilent),
+                callerLowerRing = j.optBoolean("callerLowerRing", d.callerLowerRing),
+                theftCharger = j.optBoolean("theftCharger", d.theftCharger),
+                theftMotion = j.optBoolean("theftMotion", d.theftMotion),
+                theftSensitivity = j.optInt("theftSensitivity", d.theftSensitivity).coerceIn(1, 3),
+                theftArmSec = j.optInt("theftArmSec", d.theftArmSec).coerceIn(3, 120),
+                theftGraceSec = j.optInt("theftGraceSec", d.theftGraceSec).coerceIn(0, 60),
+                theftSms = j.optBoolean("theftSms", d.theftSms),
+                sosEnabled = j.optBoolean("sosEnabled", d.sosEnabled),
+                sosMessage = j.optString("sosMessage", d.sosMessage),
+                sosCall = j.optBoolean("sosCall", d.sosCall),
+                sosCountdownSec = j.optInt("sosCountdownSec", d.sosCountdownSec).coerceIn(0, 30),
+                safeEnabled = j.optBoolean("safeEnabled", d.safeEnabled),
+                safePlacesJson = j.optString("safePlacesJson", d.safePlacesJson),
+                safeCheckMin = j.optInt("safeCheckMin", d.safeCheckMin).coerceIn(5, 120),
+                safeOnLeave = j.optBoolean("safeOnLeave", d.safeOnLeave),
+                safeOnArrive = j.optBoolean("safeOnArrive", d.safeOnArrive),
+                safeTellIfOff = j.optBoolean("safeTellIfOff", d.safeTellIfOff),
             )
         }
     }
@@ -484,6 +546,13 @@ class RuntimeState(context: Context) {
 
         const val CALL_RING_AT = "call_ring_at"           // when the current incoming call began ringing, 0 = none
         const val MISSED_LOUD_AT = "missed_loud_at"       // last time missed calls made the phone loud
+        const val CALLER_RING_VOLUME = "caller_ring_volume"   // ring volume to put back after speaking a caller's name, -1 = none
+        const val THEFT_ARMED = "theft_armed"
+        const val THEFT_REASON = "theft_reason"           // why the anti-theft alarm went off, "" = it has not
+        const val SAFE_STATES = "safe_states"             // JSON: place id -> SafeZone.State name
+        const val SAFE_NEXT_AT = "safe_next_at"
+        const val SAFE_STATUS = "safe_status"
+        const val SAFE_OFF_COUNT = "safe_off_count"       // checks in a row that were impossible (location off / not permitted)
         const val VIDEO_ALERT_NAME = "video_alert_name"       // name of the video alert now showing, "" = none
 
         const val BIRTHDAY_LAST_YEAR = "birthday_last_year"   // year the birthday was last greeted

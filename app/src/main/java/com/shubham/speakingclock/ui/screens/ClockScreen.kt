@@ -96,6 +96,7 @@ fun ClockScreen(vm: AppViewModel) {
             }
         }
 
+        CallerNameSection(vm)
         VoiceSection(vm, s)
     }
 }
