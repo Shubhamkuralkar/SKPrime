@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Lock screen" for the SMS "lock" command; "watch login" only reports wrong screen-lock attempts
+     for the optional wrong-PIN SMS alert. No wipe, no password control. -->
+<device-admin>
+    <uses-policies>
+        <force-lock />
+        <watch-login />
+    </uses-policies>
+</device-admin>

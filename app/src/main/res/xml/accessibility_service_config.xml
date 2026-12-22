@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App Lock + S-Prime self-protection. For ordinary apps it reads only the foreground package name
+     (to show the PIN gate over apps you locked). It retrieves window content ONLY on the system
+     Settings app and the uninstaller, and only to detect S-Prime's own page there (App info / uninstall
+     / device-admin) so it can ask for the PIN. It never reads the content of ordinary apps, and nothing
+     is uploaded. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="true"
+    android:notificationTimeout="100"
+    android:description="@string/applock_accessibility_desc" />

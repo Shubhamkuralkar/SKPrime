@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pre-Android 12 launch screen: the S-Prime logo on the app background. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/bg" />
+    <item android:width="128dp" android:height="128dp" android:gravity="center" android:drawable="@drawable/sprime_logo" />
+</layer-list>
