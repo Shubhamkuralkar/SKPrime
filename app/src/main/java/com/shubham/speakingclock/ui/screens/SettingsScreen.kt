@@ -106,6 +106,8 @@ fun SettingsScreen(vm: AppViewModel, go: (Screen) -> Unit) {
             OutlinedButton(onClick = { vm.testBirthday() }) { Text("Test greeting") }
         }
 
+        TapBrightnessSection(vm)
+
         Section("Speaking clock") {
             ClickRow("Interval", if (s.fullHoursOnly) "Full hours" else TimeUtil.durationLabel(s.clockIntervalMin.toLong())) { go(Screen.CLOCK) }
             ClickRow("Active hours", "${TimeUtil.minutesLabel(s.clockStartMin)} – ${TimeUtil.minutesLabel(s.clockEndMin)}") { go(Screen.CLOCK) }

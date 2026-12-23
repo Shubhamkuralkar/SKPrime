@@ -7,16 +7,25 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import com.shubham.speakingclock.Graph
+import com.shubham.speakingclock.screen.TapWatcher
 import com.shubham.speakingclock.ui.LockGateActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * Watches which app comes to the foreground and, for apps the user has locked, launches the PIN gate
  * over them. Accessibility is the only way an app can do per-app locking on Android. S-Prime reads
  * only the foreground package name here (window content retrieval is off); it inspects nothing inside apps.
+ * It also hosts [TapWatcher] (quick taps for full brightness), which needs a window above the lock screen.
  */
 class AppLockService : AccessibilityService() {
     private var lastGated = ""
     private var lastGateAt = 0L
+    private val taps by lazy { TapWatcher(this) }
+    private var tapJob: Job? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) { AppGuard.clearAll(); SelfProtectGuard.reset() }
@@ -25,6 +34,8 @@ class AppLockService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        tapJob?.cancel()
+        tapJob = CoroutineScope(Dispatchers.Main).launch { Graph.settings(this@AppLockService).flow.collect(taps::apply) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -70,6 +81,8 @@ class AppLockService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         runCatching { unregisterReceiver(screenReceiver) }
+        tapJob?.cancel()
+        taps.hide()
         AppGuard.clearAll()
         SelfProtectGuard.reset()
         return super.onUnbind(intent)

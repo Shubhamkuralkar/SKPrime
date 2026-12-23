@@ -393,9 +393,7 @@ object CommandExecutor {
     }
 
     private fun brightness(c: Context, pct: Int): String {
-        val cr = c.contentResolver
-        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, (pct * 255 / 100).coerceIn(1, 255))
+        com.shubham.speakingclock.screen.Brightness.set(c, pct)
         return "Brightness set to $pct% (auto-brightness off)."
     }
 

@@ -214,6 +214,11 @@ someone who can reach Settings can turn it off — and it does not make apps unr
 Family Link is the stronger, OS-level control; App Lock is the best an installed app can do. Google Play bans accessibility
 used this way, so this stays a sideloaded feature.
 
+**Tap for full brightness** (Settings) – Tap the screen 5 times within 2 seconds, in any app or on the lit lock screen, and the
+brightness goes to 100 %. Number of taps, time, brightness level, lock screen and "tap again to go back" are configurable; off by
+default. Uses the same Accessibility service (a 1-pixel window that is told *that* the screen was touched, not where) and "Modify
+system settings". Turns automatic brightness off. Fast taps in a game or a quickly typed lock-screen PIN can also trigger it.
+
 **Profile & birthday** – On first run (after the PIN) S-Prime asks for your **first name, surname and date of birth**
 (all editable later in Settings › Profile; DOB optional). The name — not a hard-coded "Shubham" — fills every `{name}`
 placeholder in greetings, break/battery/Wi-Fi reminders and SMS reports, so anyone can use the app. `clock/BirthdayScheduler.kt`

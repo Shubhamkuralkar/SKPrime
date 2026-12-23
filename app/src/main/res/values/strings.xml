@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">S-Prime</string>
-    <string name="applock_accessibility_desc">Lets S-Prime show its PIN screen over apps you have locked, and over S-Prime\'s own page in system Settings and the uninstaller (so it cannot be force-stopped or uninstalled without the PIN). For ordinary apps it reads only the app name; it reads screen content only on Settings and the uninstaller, only to recognise S-Prime\'s own page. Never the content inside your apps, and nothing is uploaded.</string>
+    <string name="applock_accessibility_desc">Lets S-Prime show its PIN screen over apps you have locked, and over S-Prime\'s own page in system Settings and the uninstaller (so it cannot be force-stopped or uninstalled without the PIN). For ordinary apps it reads only the app name; it reads screen content only on Settings and the uninstaller, only to recognise S-Prime\'s own page. If you turn on \"Tap for full brightness\", it also notices that the screen was touched (not where) and whether the keyboard is open. Never the content inside your apps, and nothing is uploaded.</string>
 </resources>

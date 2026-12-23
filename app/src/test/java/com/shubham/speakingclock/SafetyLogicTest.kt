@@ -6,6 +6,7 @@ import com.shubham.speakingclock.location.SafeZone.Event
 import com.shubham.speakingclock.location.SafeZone.State
 import com.shubham.speakingclock.remote.CallerName
 import com.shubham.speakingclock.remote.MotionDetector
+import com.shubham.speakingclock.screen.TapCounter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,6 +20,16 @@ class SafetyLogicTest {
         val events = mutableListOf<Event>()
         readings.forEach { (d, a) -> SafeZone.next(state, d.toFloat(), a.toFloat(), 1000).let { (s, e) -> state = s; e?.let(events::add) } }
         return state to events
+    }
+
+    @Test fun fiveQuickTapsCountOnce() {
+        val t = TapCounter(5, 2000)
+        assertEquals(listOf(false, false, false, false, true, false), listOf(0L, 200, 400, 600, 800, 1000).map(t::tap))
+    }
+
+    @Test fun slowTapsDoNotCount() {
+        val t = TapCounter(5, 2000)
+        assertFalse((0L..20).any { t.tap(it * 600) })
     }
 
     @Test fun leavingNeedsTwoReadings() {

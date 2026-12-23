@@ -190,6 +190,14 @@ data class AppSettings(
     val safeOnLeave: Boolean = true,
     val safeOnArrive: Boolean = true,
     val safeTellIfOff: Boolean = true,         // one SMS when location is off / not permitted, so silence is never mistaken for "safe"
+
+    // Quick taps on the screen -> full brightness
+    val tapBright: Boolean = false,
+    val tapBrightCount: Int = 5,
+    val tapBrightSec: Int = 2,
+    val tapBrightLevel: Int = 100,
+    val tapBrightLockScreen: Boolean = true,
+    val tapBrightToggle: Boolean = false,      // the same taps again bring the old brightness back
 ) {
     /** All trusted numbers (primary first), trimmed, de-duplicated by last 10 digits. No limit; alerts broadcast to all. */
     fun trustedNumbers(): List<String> = parseNumbers(guardAlertNumber + "," + guardExtraNumbers)
@@ -282,6 +290,8 @@ data class AppSettings(
         put("sosEnabled", sosEnabled); put("sosMessage", sosMessage); put("sosCall", sosCall); put("sosCountdownSec", sosCountdownSec)
         put("safeEnabled", safeEnabled); put("safePlacesJson", safePlacesJson); put("safeCheckMin", safeCheckMin)
         put("safeOnLeave", safeOnLeave); put("safeOnArrive", safeOnArrive); put("safeTellIfOff", safeTellIfOff)
+        put("tapBright", tapBright); put("tapBrightCount", tapBrightCount); put("tapBrightSec", tapBrightSec)
+        put("tapBrightLevel", tapBrightLevel); put("tapBrightLockScreen", tapBrightLockScreen); put("tapBrightToggle", tapBrightToggle)
     }
 
     companion object {
@@ -438,6 +448,12 @@ data class AppSettings(
                 safeOnLeave = j.optBoolean("safeOnLeave", d.safeOnLeave),
                 safeOnArrive = j.optBoolean("safeOnArrive", d.safeOnArrive),
                 safeTellIfOff = j.optBoolean("safeTellIfOff", d.safeTellIfOff),
+                tapBright = j.optBoolean("tapBright", d.tapBright),
+                tapBrightCount = j.optInt("tapBrightCount", d.tapBrightCount).coerceIn(3, 10),
+                tapBrightSec = j.optInt("tapBrightSec", d.tapBrightSec).coerceIn(1, 5),
+                tapBrightLevel = j.optInt("tapBrightLevel", d.tapBrightLevel).coerceIn(10, 100),
+                tapBrightLockScreen = j.optBoolean("tapBrightLockScreen", d.tapBrightLockScreen),
+                tapBrightToggle = j.optBoolean("tapBrightToggle", d.tapBrightToggle),
             )
         }
     }
@@ -553,6 +569,8 @@ class RuntimeState(context: Context) {
         const val SAFE_NEXT_AT = "safe_next_at"
         const val SAFE_STATUS = "safe_status"
         const val SAFE_OFF_COUNT = "safe_off_count"       // checks in a row that were impossible (location off / not permitted)
+        const val BRIGHT_OLD_MODE = "bright_old_mode"
+        const val BRIGHT_OLD_VALUE = "bright_old_value"
         const val VIDEO_ALERT_NAME = "video_alert_name"       // name of the video alert now showing, "" = none
 
         const val BIRTHDAY_LAST_YEAR = "birthday_last_year"   // year the birthday was last greeted
